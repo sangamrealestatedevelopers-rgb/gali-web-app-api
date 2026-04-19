@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 module.exports = async () => {
   // Connect to MongoDB
   mongoose.connect(
-    "mongodb+srv://sangamrealestatedevelopers_db_user:tbsuUEmt40LqJ5Pp@mt-gali.va0c1wh.mongodb.net/?appName=mt-gali",
+    "mongodb+srv://sangamrealestatedevelopers_db_user:tbsuUEmt40LqJ5Pp@mt-gali.va0c1wh.mongodb.net/gali?retryWrites=true&w=majority",
     {
       useNewUrlParser: true,
       useUnifiedTopology: true,
