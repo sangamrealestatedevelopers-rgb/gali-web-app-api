@@ -95,5 +95,9 @@ module.exports = (app) => {
   app.post("/imb-api/api/webhook", home.imb_payment_webhook);
 
   app.use("/api/users", router);
+
+  // Aliases: misconfigured clients / proxies that POST to `/register-step1` without `/api/users`
+  app.post("/register-step1", users.POMregisterstep1);
+  app.post("/register", users.POMregister);
   // app.use('/api/wallet', router);
 };

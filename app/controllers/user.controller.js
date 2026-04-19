@@ -707,19 +707,24 @@ function convertTimestampToKolkataTime(timestamp) {
 
 const profileschema = Joi.object({
   user_id: Joi.string().required(),
-  device_id: Joi.string().required(),
+  device_id: Joi.string(),
+  dev_id: Joi.string(),
   app_id: Joi.string().required(),
-});
+}).or("device_id", "dev_id");
 
 exports.getUserProfile = async (req, res) => {
   try {
     const profileresult = profileschema.validate(req.body);
-    const { user_id, device_id, app_id } = req.body;
-    if (!profileresult) {
-      return res
-        .status(400)
-        .json({ success: "4", message: "Invalid data inserted, try again." });
+    if (profileresult.error) {
+      return res.status(400).json({
+        success: "4",
+        message:
+          profileresult.error.details[0]?.message ||
+          "Invalid data inserted, try again.",
+      });
     }
+    const { user_id, app_id } = req.body;
+    const device_id = req.body.device_id || req.body.dev_id;
     const user = await User.findOne({
       user_id: req.body.user_id,
       user_status: 1,
@@ -786,8 +791,8 @@ exports.getUserProfile = async (req, res) => {
         ref_by: user.ref_by,
         mpin: user.mpin,
         banned: user.banned,
-        genral_setting_whatsapp: appController.whatsapp,
-        genral_setting_withdraw: appController.min_redeem,
+        genral_setting_whatsapp: appController?.whatsapp ?? "",
+        genral_setting_withdraw: appController?.min_redeem ?? null,
         is_playstore: user.is_playstore,
         login_token: user.login_token,
         tr_value: PointTabledata?.tr_value ?? 0,
