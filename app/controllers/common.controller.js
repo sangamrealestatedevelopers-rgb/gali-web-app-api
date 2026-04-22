@@ -5,6 +5,7 @@ const appNoticeModel = require("../models/appNotice.model.js");
 const mongoose = require("mongoose");
 var randomstring = require("randomstring");
 const moment = require("../js/moment.min.js");
+const momentTz = require("moment-timezone");
 const Joi = require("joi");
 
 const schema = Joi.object({
@@ -272,129 +273,71 @@ exports.getMarketList = async (req, res) => {
           const appController = await appControllerModal.findOne({
             app_id: req.body.app_id,
           });
-          
-          if (appController.toJSON().market_disable == "1") {
-            Getmarket.forEach((marketData, i) => {
+          const marketDisabled = String(
+            appController?.market_disable ?? "1"
+          );
+
+          if (marketDisabled === "1") {
+            const nowKolkata = momentTz.tz("Asia/Kolkata");
+            const istWindowClosed = (startH, startM, endH, endM) => {
+              const start = nowKolkata
+                .clone()
+                .startOf("day")
+                .hour(startH)
+                .minute(startM)
+                .second(0)
+                .millisecond(0);
+              const end = nowKolkata
+                .clone()
+                .startOf("day")
+                .hour(endH)
+                .minute(endM)
+                .second(0)
+                .millisecond(0);
+              return (
+                nowKolkata.isSameOrAfter(start) &&
+                nowKolkata.isSameOrBefore(end)
+              );
+            };
+            const padHms = (timeStr) => {
+              const parts = String(timeStr || "23:59:59")
+                .trim()
+                .split(":");
+              const h = String(parseInt(parts[0], 10) || 0).padStart(2, "0");
+              const m = String(parseInt(parts[1], 10) || 0).padStart(2, "0");
+              const s =
+                parts[2] !== undefined && parts[2] !== ""
+                  ? String(parseInt(parts[2], 10) || 0).padStart(2, "0")
+                  : "00";
+              return `${h}:${m}:${s}`;
+            };
+
+            Getmarket.forEach((marketData) => {
+              const mJson = marketData.toJSON();
               const market = {
-                SUB_NAME: marketData.toJSON().market_sub_name,
-                open_time: formatTime(
-                  marketData.toJSON().market_view_time_open
-                ),
-                time: formatTime(marketData.toJSON().market_view_time_close),
-                name: marketData.toJSON().market_name,
-                id: marketData.toJSON().market_id,
+                SUB_NAME: mJson.market_sub_name,
+                open_time: formatTime(mJson.market_view_time_open),
+                time: formatTime(mJson.market_view_time_close),
+                name: mJson.market_name,
+                id: mJson.market_id,
                 is_play: "",
               };
-              let mid = marketData.toJSON().market_id;
-             
+              const mid = mJson.market_id;
+              const mtime = mJson.market_view_time_close;
+              const clockStr = nowKolkata.format("HH:mm:ss");
 
-              // console.log("midmidmidmidmidmidmidmidmidmid",mid);
-
-              const currentTimestamp = Math.floor(Date.now() / 1000); 
-              const startTime = new Date();
-              
-              startTime.setHours(4, 0, 0); 
-              const endTime = new Date();
-              endTime.setHours(9, 0, 0);
-             
-              const currentDateTime = new Date(currentTimestamp * 1000); 
-              currentDateTime.setHours(currentDateTime.getHours() + 5);
-              currentDateTime.setMinutes(currentDateTime.getMinutes() + 30);
-
-              const currentTimestamp11 = Math.floor(Date.now() / 1000); 
-              const currentDateTime11 = new Date(currentTimestamp11 * 1000); 
-              const startDateTime11 = new Date(currentDateTime11);
-              startDateTime11.setHours(1, 0, 0, 0);
-              const endDateTime11 = new Date(currentDateTime11);
-              endDateTime11.setHours(9, 0, 0, 0); 
-             
-              const currentTimestamp21 = Math.floor(Date.now() / 1000);
-              const currentDateTime21 = new Date(currentTimestamp21 * 1000); 
-              const startTime21 = new Date(currentDateTime21);
-              startTime21.setHours(2, 45, 0); 
-              const endTime21 = new Date(currentDateTime21);
-              endTime21.setHours(9, 0, 0);
-
-
-              const currentTimestamp22 = Math.floor(Date.now() / 1000);
-              const currentDateTime22 = new Date(currentTimestamp22 * 1000); 
-              const startTime22 = new Date(currentDateTime22);
-                  startTime22.setHours(0, 30, 0); 
-                  const endTime22 = new Date(currentDateTime22);
-              endTime22.setHours(7, 0, 0);
-             
-              const mtime = marketData.toJSON().market_view_time_close;
-              const currentTimestamp31 = Math.floor(
-                new Date().getTime() / 1000
-              ); 
-
-              const specifiedTime31 = new Date(); 
-              specifiedTime31.setHours(22, 0, 0); 
-              
-              // console.log("starting time", startTime);
-              // console.log("endsssssss time", endTime);
-              // console.log("starting currentDateTime", currentDateTime);
-              
-              //DISAW
-               const currentTimestamp223 = Math.floor(Date.now() / 1000);
-              const currentDateTime223 = new Date(currentTimestamp22 * 1000); 
-              const startTime223 = new Date(currentDateTime223);
-                  startTime223.setHours(3, 30, 0); 
-                  const endTime223 = new Date(currentDateTime223);
-              endTime223.setHours(7, 0, 0);
-             
-              if (mid == "DISAWAR") {
-                if (
-                  currentDateTime223 >= startTime223 &&
-                  currentDateTime223 <= endTime223
-                ) {
-                  market.is_play = "0";
-                } else {
-                  market.is_play = "1";
-                }
-              } else if (mid == "SHIV ") {
-                if (
-                  currentDateTime11 >= startDateTime11 &&
-                  currentDateTime11 <= endDateTime11
-                ) {
-                  market.is_play = "0";
-                } else {
-                  market.is_play = "1";
-                }
-              } else if (mid == "MAFIY") {
-                const isWithinTimeRange =
-                  currentDateTime21 >= startTime21 &&
-                  currentDateTime21 <= endTime21;
-                if (isWithinTimeRange) {
-                  market.is_play = "0";
-                } else {
-                  market.is_play = "1";
-                }
-                
-              }
-              else if (mid == "KGFTIME") {
-                const isWithinTimeRange =
-                  currentDateTime22 >= startTime22 &&
-                  currentDateTime22 <= endTime22;
-                if (isWithinTimeRange) {
-                  market.is_play = "0";
-                } else {
-                  market.is_play = "1";
-                }
-              }
-              else {
-                const currentDateTime31 = new Date();
-                const formattedTime31 = new Intl.DateTimeFormat("en-US", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  second: "2-digit",
-                  hour12: false,
-                }).format(currentDateTime31);
-                if (formattedTime31 <= mtime && new Date().getHours() > 6) {
-                  market.is_play = "1";
-                } else {
-                  market.is_play = "0";
-                }
+              if (mid === "DISAWAR") {
+                market.is_play = istWindowClosed(3, 30, 7, 0) ? "0" : "1";
+              } else if (mid === "SHIV ") {
+                market.is_play = istWindowClosed(1, 0, 9, 0) ? "0" : "1";
+              } else if (mid === "MAFIY") {
+                market.is_play = istWindowClosed(2, 45, 9, 0) ? "0" : "1";
+              } else if (mid === "KGFTIME") {
+                market.is_play = istWindowClosed(0, 30, 7, 0) ? "0" : "1";
+              } else {
+                const after6am = nowKolkata.hour() > 6;
+                const beforeClose = clockStr <= padHms(mtime);
+                market.is_play = after6am && beforeClose ? "1" : "0";
               }
               rows.data.push(market);
             });
